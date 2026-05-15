@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>A Quick Question</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 60%, #fce7f3 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ── floating background emojis ── */
+    .bg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .bg-item {
+      position: absolute;
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(105vh) rotate(0deg) scale(0.8); opacity: 0; }
+      8%   { opacity: 1; }
+      92%  { opacity: 1; }
+      100% { transform: translateY(-8vh)  rotate(25deg) scale(1.1); opacity: 0; }
+    }
+
+    /* ── card ── */
+    .card {
+      position: relative; z-index: 10;
+      background: #fff;
+      border-radius: 32px;
+      padding: 56px 48px;
+      max-width: 480px;
+      width: 92%;
+      box-shadow: 0 20px 60px rgba(99,102,241,0.16), 0 2px 14px rgba(0,0,0,0.06);
+      text-align: center;
+      animation: popIn 0.6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+
+    .card-icon {
+      font-size: 2.8rem;
+      margin-bottom: 18px;
+      display: block;
+      animation: iconBounce 2.2s ease-in-out infinite;
+    }
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-8px); }
+    }
+
+    .question-text {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #1e293b;
+      line-height: 1.4;
+      margin-bottom: 38px;
+    }
+
+    /* ── buttons ── */
+    .btn {
+      border: none; cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      border-radius: 50px;
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0.18);
+      opacity: 0;
+      transition: opacity 0.2s;
+      border-radius: inherit;
+    }
+    .btn:hover::after  { opacity: 1; }
+    .btn:hover  { transform: translateY(-4px); filter: brightness(1.06); }
+    .btn:active { transform: translateY(0px); filter: brightness(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #3b82f6);
+      color: #fff;
+      font-size: 1.05rem;
+      padding: 15px 42px;
+      box-shadow: 0 6px 24px rgba(99,102,241,0.38);
+    }
+    .btn-yes {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 1.2rem;
+      padding: 17px 52px;
+      box-shadow: 0 6px 24px rgba(34,197,94,0.38);
+      animation: pulseGreen 2s ease-in-out infinite;
+    }
+    @keyframes pulseGreen {
+      0%, 100% { box-shadow: 0 6px 24px rgba(34,197,94,0.38); }
+      50%       { box-shadow: 0 8px 32px rgba(34,197,94,0.6); }
+    }
+    .btn-no {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      font-size: 1.2rem;
+      padding: 17px 52px;
+      box-shadow: 0 6px 24px rgba(239,68,68,0.38);
+    }
+    .btn-row { display: flex; gap: 20px; justify-content: center; }
+
+    /* ── overlay / modal ── */
+    .overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15,23,42,0.68);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.28s ease both;
+    }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+    .modal {
+      background: #fff;
+      border-radius: 28px;
+      padding: 40px 36px 44px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.24);
+      animation: slideUp 0.45s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(40px) scale(0.92); opacity: 0; }
+      to   { transform: translateY(0)    scale(1);    opacity: 1; }
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 50px;
+      margin-bottom: 12px;
+    }
+    .badge-yes { background: #dcfce7; color: #16a34a; }
+    .badge-no  { background: #fee2e2; color: #dc2626; }
+
+    .modal-heading {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.4rem;
+      color: #1e293b;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    /* video wrapper */
+    .video-wrap {
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 26px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.14);
+      background: #fff;
+      animation: vidIn 0.5s ease both;
+    }
+    @keyframes vidIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+    .video-wrap video {
+      width: 100%; display: block;
+      max-height: 260px; object-fit: cover;
+    }
+    .video-wrap canvas {
+      width: 100%; display: block; max-height: 260px;
+    }
+
+    /* progress bar */
+    .prog-bar-bg   { height: 5px; background: #e2e8f0; }
+    .prog-bar-fill {
+      height: 5px;
+      background: linear-gradient(90deg, #6366f1, #3b82f6, #22d3ee);
+      transition: width 0.1s linear;
+      box-shadow: 0 0 8px rgba(99,102,241,0.5);
+    }
+
+    /* ── result ── */
+    .result-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      text-align: center;
+      animation: fadeIn 0.3s ease both;
+    }
+    .result-overlay.yes-bg { background: linear-gradient(135deg, #d1fae5, #a7f3d0, #dbeafe); }
+    .result-overlay.no-bg  { background: linear-gradient(135deg, #fee2e2, #fecaca, #ede9fe); }
+
+    .result-box {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 56px 44px;
+      max-width: 440px; width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.13);
+      animation: popIn 0.6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+
+    .result-emoji {
+      font-size: 4rem;
+      display: block;
+      margin-bottom: 16px;
+      animation: resultEmoji 0.7s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes resultEmoji {
+      from { transform: scale(0) rotate(-20deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0deg);   opacity: 1; }
+    }
+
+    .result-title {
+      font-family: 'Pacifico', cursive;
+      font-size: 2rem;
+      margin-bottom: 12px;
+      line-height: 1.3;
+      animation: titleIn 0.6s 0.1s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    .result-title.yes { color: #16a34a; }
+    .result-title.no  { color: #dc2626; }
+    @keyframes titleIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .result-msg {
+      font-size: 1.08rem;
+      color: #475569;
+      line-height: 1.7;
+      margin-bottom: 32px;
+      animation: titleIn 0.6s 0.2s both;
+    }
+
+    /* ── confetti ── */
+    .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+    .conf {
+      position: absolute; top: -18px; border-radius: 3px;
+      animation: confFall linear forwards;
+    }
+    @keyframes confFall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── rain ── */
+    .rain-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+    .drop {
+      position: absolute; top: -20px;
+      width: 2px; border-radius: 2px;
+      background: rgba(99,140,255,0.5);
+      animation: rainFall linear infinite;
+    }
+    @keyframes rainFall {
+      0%   { transform: translateY(0) skewX(-8deg); opacity: 0.7; }
+      100% { transform: translateY(110vh) skewX(-8deg); opacity: 0; }
+    }
+
+    /* shared */
+    @keyframes popIn {
+      from { transform: scale(0.75) translateY(28px); opacity: 0; }
+      to   { transform: scale(1)    translateY(0);    opacity: 1; }
+    }
+
+    @media (max-width: 480px) {
+
+  body {
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 360px;
+    padding: 32px 20px;
+    margin: auto;
+  }
+
+  .question-text {
+    font-size: 1.2rem;
+    margin-bottom: 28px;
+  }
+
+  .card-icon {
+    font-size: 2.3rem;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 0.95rem;
+  }
+}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ── Confetti ── */
+function Confetti() {
+  const cols = ['#6366f1','#22c55e','#3b82f6','#f59e0b','#ec4899','#10b981','#f97316'];
+  const pieces = Array.from({length:100},(_,i)=>({
+    id:i,
+    left: Math.random()*100,
+    color: cols[Math.floor(Math.random()*cols.length)],
+    dur: 1.8 + Math.random()*2.6,
+    delay: Math.random()*1.6,
+    w: 7+Math.random()*9,
+    h: 10+Math.random()*12,
+  }));
+  return (
+    <div className="confetti-wrap">
+      {pieces.map(p=>(
+        <div key={p.id} className="conf" style={{
+          left:`${p.left}%`, background:p.color,
+          width:p.w, height:p.h,
+          animationDuration:`${p.dur}s`,
+          animationDelay:`${p.delay}s`,
+        }}/>
+      ))}
+    </div>
+  );
+}
+
+/* ── Rain ── */
+function Rain() {
+  const drops = Array.from({length:90},(_,i)=>({
+    id:i,
+    left:Math.random()*100,
+    h:14+Math.random()*20,
+    dur:0.55+Math.random()*0.8,
+    delay:Math.random()*2.5,
+  }));
+  return (
+    <div className="rain-wrap">
+      {drops.map(d=>(
+        <div key={d.id} className="drop" style={{
+          left:`${d.left}%`, height:d.h,
+          animationDuration:`${d.dur}s`,
+          animationDelay:`${d.delay}s`,
+        }}/>
+      ))}
+    </div>
+  );
+}
+
+/* ── Floating BG layer ── */
+function BgLayer() {
+  const symbols = ['✨','⭐','💫','🌟','✦','·','◦'];
+  const items = Array.from({length:18},(_,i)=>({
+    id:i,
+    left: 3 + (i * 5.4) % 94,
+    symbol: symbols[i % symbols.length],
+    dur: 9 + (i % 7) * 1.5,
+    delay: (i * 0.6) % 9,
+    size: 0.9 + (i % 3) * 0.3,
+    opacity: 0.13 + (i % 4) * 0.04,
+  }));
+  return (
+    <div className="bg-layer">
+      {items.map(s=>(
+        <span key={s.id} className="bg-item" style={{
+          left:`${s.left}%`,
+          fontSize:`${s.size}rem`,
+          opacity: s.opacity,
+          animationDuration:`${s.dur}s`,
+          animationDelay:`${s.delay}s`,
+        }}>{s.symbol}</span>
+      ))}
+    </div>
+  );
+}
+
+/* ── Green-screen canvas ── */
+function GreenScreenVideo({ src, videoRef: externalRef }) {
+  const internalRef = useRef(null);
+  const videoRef = externalRef || internalRef;
+  const canvasRef = useRef(null);
+  const rafRef = useRef(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    function processFrame() {
+      if (video.videoWidth === 0) { rafRef.current = requestAnimationFrame(processFrame); return; }
+      canvas.width  = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r=d[i], g=d[i+1], b=d[i+2];
+        if (g > 100 && g > r * 1.35 && g > b * 1.35) {
+          d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      rafRef.current = requestAnimationFrame(processFrame);
+    }
+
+    function onPlay() { rafRef.current = requestAnimationFrame(processFrame); }
+    video.addEventListener('play', onPlay);
+    return () => {
+      video.removeEventListener('play', onPlay);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  return (
+    <>
+      <video ref={videoRef} src={src} loop playsInline style={{ display:'none' }}/>
+      <canvas ref={canvasRef} style={{ width:'100%', display:'block', maxHeight:260 }}/>
+    </>
+  );
+}
+
+/* ── App ── */
+function App() {
+  const [step, setStep]         = useState('question');
+  const [answer, setAnswer]     = useState(null);
+  const [progress, setProgress] = useState(0);
+
+  const happyRef = useRef(null);
+  const cryRef   = useRef(null);
+  const progRef  = useRef(null);
+
+  const PREVIEW_SECS = 5.5;
+
+  /* yes-preview: autoplay + progress bar → auto-advance */
+  useEffect(() => {
+    if (step !== 'yes-preview') return;
+    setProgress(0);
+    const t = setTimeout(() => {
+      if (happyRef.current) { happyRef.current.currentTime = 0; happyRef.current.play().catch(()=>{}); }
+    }, 200);
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = (now - start) / 1000;
+      const pct = Math.min((elapsed / PREVIEW_SECS) * 100, 100);
+      setProgress(pct);
+      if (elapsed < PREVIEW_SECS) {
+        progRef.current = requestAnimationFrame(tick);
+      } else {
+        if (happyRef.current) happyRef.current.pause();
+        setStep('no-preview');
+      }
+    }
+    progRef.current = requestAnimationFrame(tick);
+    return () => { clearTimeout(t); if (progRef.current) cancelAnimationFrame(progRef.current); };
+  }, [step]);
+
+  /* no-preview: autoplay crying cat */
+  useEffect(() => {
+    if (step !== 'no-preview') return;
+    setProgress(0);
+    const t = setTimeout(() => {
+      if (cryRef.current) { cryRef.current.currentTime = 0; cryRef.current.play().catch(()=>{}); }
+    }, 200);
+    return () => clearTimeout(t);
+  }, [step]);
+
+  function choose(val) {
+    if (cryRef.current) cryRef.current.pause();
+    setAnswer(val);
+    setStep('result');
+    if (val === 'yes') {
+      navigator.clipboard.writeText('Perfect, we can go to anywhere you like').catch(()=>{});
+    }
+  }
+
+  function reset() {
+    setAnswer(null);
+    setStep('question');
+  }
+
+  return (
+    <>
+      <BgLayer />
+      {answer === 'yes' && <Confetti />}
+      {answer === 'no'  && <Rain />}
+
+      {/* QUESTION */}
+      {step === 'question' && (
+        <div className="card">
+          <span className="card-icon">🗓️</span>
+          <p className="question-text">Are you free this weekend?</p>
+          <button className="btn btn-primary" onClick={() => setStep('yes-preview')}>
+            See the options ✨
+          </button>
+        </div>
+      )}
+
+      {/* YES PREVIEW */}
+      {step === 'yes-preview' && (
+        <div className="overlay">
+          <div className="modal">
+            <span className="modal-badge badge-yes">If you say yes</span>
+            <div className="modal-heading">This is going to be me 😄</div>
+            <div className="video-wrap">
+              <video
+                ref={happyRef}
+                src="happy_happy_cat.mp4"
+                loop playsInline
+                style={{ width:'100%', display:'block', maxHeight:260, objectFit:'cover' }}
+              />
+              <div className="prog-bar-bg">
+                <div className="prog-bar-fill" style={{ width:`${progress}%` }}/>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NO PREVIEW */}
+      {step === 'no-preview' && (
+        <div className="overlay">
+          <div className="modal">
+            <span className="modal-badge badge-no">If you say no</span>
+            <div className="modal-heading">This is going to be me 😭</div>
+            <div className="video-wrap">
+              <GreenScreenVideo src="crying_cat.mp4" videoRef={cryRef} />
+            </div>
+            <button className="btn btn-primary" onClick={() => setStep('choose')}>
+              Okay, I get it
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* CHOOSE */}
+      {step === 'choose' && (
+        <div className="overlay">
+          <div className="modal">
+            <span className="card-icon" style={{ fontSize:'2.2rem', display:'block', marginBottom:14 }}>🤔</span>
+            <div className="modal-heading" style={{ marginBottom:28 }}>
+              So... what's it gonna be?
+            </div>
+            <div className="btn-row">
+              <button className="btn btn-yes" onClick={() => choose('yes')}>Yes 🙌</button>
+              <button className="btn btn-no"  onClick={() => choose('no')}>No 😬</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RESULT */}
+      {step === 'result' && (
+        <div className={`result-overlay ${answer}-bg`}>
+          <div className="result-box">
+            {answer === 'yes' ? (
+              <>
+                <span className="result-emoji">🎉</span>
+                <div className="result-title yes">Perfect!</div>
+                <p className="result-msg">we can go to anywhere you like</p>
+              </>
+            ) : (
+              <>
+                <span className="result-emoji">😭</span>
+                <div className="result-title no">Ah shit!</div>
+                <p className="result-msg">here we go again, nvm some other day maybe</p>
+              </>
+            )}
+            <button className="btn btn-primary" onClick={reset}>Start Over</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
